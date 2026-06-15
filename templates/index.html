@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Charcómetro 🐸</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐸 El Charcómetro 🐸</h1>
+            <p>Ranking Oficial de Miembros de Artecs</p>
+            <button class="btn-primary" id="openAddModalBtn">Añadir Nueva Rana ＋</button>
+        </header>
+
+        <main>
+            <div class="ranking-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Miembro</th>
+                            <th>Puntos</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in ranking %}
+                        <tr>
+                            <td class="rank-badge" data-label="#">{{ loop.index }}</td>
+                            <td class="name-cell"><strong>{{ member.name }}</strong></td>
+                            <td class="bar-cell">
+                                <div class="bar-container">
+                                    <div class="score-bar" style="width: {{ (member.score / max_score) * 100 }}%;">
+                                        {% if member.is_infinite %}
+                                            ∞ + {{ member.score }} 
+                                        {% else %}
+                                            {{ member.score }}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="action-cell">
+                                <div class="action-group">
+                                    <form action="remove_member/{{ member.id }}" method="POST" onsubmit="return confirm('¿Seguro que quieres eliminar a {{ member.name }} de la charca? 😢');">
+                                        <button type="submit" class="btn-delete">🗑️</button>
+                                    </form>
+
+                                    <button class="btn-edit openEditModalBtn" 
+                                            data-id="{{ member.id }}" 
+                                            data-name="{{ member.name }}" 
+                                            data-score="{{ member.score }}"
+                                            data-infinite="{{ 'true' if member.is_infinite else 'false' }}">✏️</button>
+                                    
+                                    <form action="{{ url_for('increase_score', member_id=member.id) }}" method="POST">
+                                        <button type="submit" class="btn-jump">加 +1</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <h2>Nuevos reclutas para la charca 🐸</h2>
+            <form action="{{ url_for('add_member') }}" method="POST">
+                <div class="form-group">
+                    <label for="add-name">Nombre del miembro:</label>
+                    <input type="text" id="add-name" name="name" placeholder="Ej. Croac-mestre" required autocomplete="off">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary id-close-add">Cancelar</button>
+                    <button type="submit" class="btn-primary">Saltar al agua</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <h2>Modificar datos de la rana 🛠️</h2>
+            <form id="editForm" action="" method="POST">
+                <div class="form-group">
+                    <label for="edit-name">Nombre:</label>
+                    <input type="text" id="edit-name" name="name" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="edit-score">Puntuación de Charca:</label>
+                    <input type="number" id="edit-score" name="score" min="0" required>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label for="edit-infinite">
+                        <input type="checkbox" id="edit-infinite" name="is_infinite">
+                        Modo Infinito activo (Muestra ∞)
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary id-close-edit">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Modal Añadir
+        const addModal = document.getElementById('addModal');
+        document.getElementById('openAddModalBtn').addEventListener('click', () => addModal.classList.add('active'));
+        document.querySelector('.id-close-add').addEventListener('click', () => addModal.remove('active'));
+
+        // Modal Editar
+        const editModal = document.getElementById('editModal');
+        const editForm = document.getElementById('editForm');
+        const editNameInput = document.getElementById('edit-name');
+        const editScoreInput = document.getElementById('edit-score');
+        const editInfiniteInput = document.getElementById('edit-infinite');
+
+        document.querySelectorAll('.openEditModalBtn').forEach(button => {
+            button.addEventListener('click', () => {
+                const id = button.getAttribute('data-id');
+                const name = button.getAttribute('data-name');
+                const score = button.getAttribute('data-score');
+                const isInfinite = button.getAttribute('data-infinite') === 'true';
+
+                editForm.action = `edit_member/${id}`;
+                editNameInput.value = name;
+                editScoreInput.value = score;
+                editInfiniteInput.checked = isInfinite; // Sincroniza el estado del checkbox
+
+                editModal.classList.add('active');
+            });
+        });
+
+        document.querySelector('.id-close-edit').addEventListener('click', () => editModal.classList.remove('active'));
+
+        window.addEventListener('click', (e) => {
+            if (e.target === addModal) addModal.classList.remove('active');
+            if (e.target === editModal) editModal.classList.remove('active');
+        });
+    </script>
+</body>
+</html>
